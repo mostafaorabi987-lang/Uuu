@@ -1,0 +1,1214 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+  #plates-app{
+    --bg:#EAF3FE; --panel:#FFFFFF; --panel2:#F4F9FF; --border:#DCEAFB;
+    --text:#152A46; --muted:#6E88AC; --accent:#2F80ED; --accent2:#17C3B2; --accent-ink:#ffffff;
+    --header-grad:linear-gradient(120deg,#1E88E5,#17C3B2);
+    --wanted:#F2994A; --wanted-bg:#FDEFE1; --wanted-brd:#F7D9B8;
+    --safe:#27AE60; --safe-bg:#E6F7ED; --safe-brd:#BEE8CE;
+    --plate-border:#0B6E4F; --shadow:0 6px 18px rgba(30,80,160,.08);
+  }
+  #plates-app.theme-dark{
+    --bg:#0A0F1C; --panel:#121A2B; --panel2:#182238; --border:#24304A;
+    --text:#EAF1FB; --muted:#8CA0C4; --accent:#4DA3FF; --accent2:#1FD3B8; --accent-ink:#071018;
+    --header-grad:linear-gradient(120deg,#123A63,#0F4C4A);
+    --wanted:#F2994A; --wanted-bg:rgba(242,153,74,.15); --wanted-brd:rgba(242,153,74,.4);
+    --safe:#2ED8A7; --safe-bg:rgba(46,216,167,.14); --safe-brd:rgba(46,216,167,.4);
+    --shadow:0 6px 18px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  #plates-app{
+    direction:rtl; font-family:'Tajawal',sans-serif; background:var(--bg); color:var(--text);
+    min-height:100vh; padding:0; margin:0; border-radius:18px; overflow:hidden;
+    border:1px solid var(--border); position:relative; transition:background .2s,color .2s;
+  }
+  #plates-app h1,#plates-app h2,#plates-app .disp{font-family:'Cairo',sans-serif}
+  .bidi{unicode-bidi:plaintext}
+  .ltr{direction:ltr; unicode-bidi:isolate; display:inline-block}
+  .muted{color:#93a7c6}
+
+  .pa-header{
+    background:var(--header-grad); padding:20px 20px 26px; border-radius:0 0 26px 26px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; position:relative;
+    box-shadow:0 8px 22px rgba(20,90,180,.25);
+  }
+  .pa-title{display:flex; align-items:center; gap:10px}
+  .pa-title .radar{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);
+    display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0; backdrop-filter:blur(4px)}
+  .pa-title h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.3px; color:#fff}
+  .pa-title p{margin:2px 0 0;font-size:12px;color:rgba(255,255,255,.85)}
+  .header-actions{display:flex; align-items:center; gap:8px}
+  .upload-btn{
+    background:#fff; color:var(--accent); font-family:'Cairo',sans-serif; font-weight:700;
+    padding:10px 16px; border-radius:12px; font-size:13px; cursor:pointer; border:none;
+    display:flex; align-items:center; gap:6px; transition:filter .15s; box-shadow:var(--shadow);
+  }
+  .upload-btn:hover{filter:brightness(.97)}
+  .upload-btn input{display:none}
+  .icon-btn{
+    width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3);
+    color:#fff; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.28)}
+
+  .pa-tabs{display:flex; gap:6px; padding:14px 16px 0; background:var(--bg); overflow-x:auto}
+  .pa-tab{
+    padding:10px 16px; font-family:'Cairo',sans-serif; font-weight:700; font-size:13px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--border); cursor:pointer; border-radius:14px; white-space:nowrap;
+    display:flex; align-items:center; gap:6px; transition:all .15s; box-shadow:var(--shadow);
+  }
+  .pa-tab.active{color:#fff; background:var(--header-grad); border-color:transparent}
+  .pa-tab .cnt{background:var(--panel2); color:var(--muted); border-radius:20px; padding:1px 8px; font-size:11px}
+  .pa-tab.active .cnt{background:rgba(255,255,255,.25); color:#fff}
+  .pa-body{padding:20px 16px 90px; min-height:420px}
+  .pa-panel{display:none}
+  .pa-panel.active{display:block}
+
+  /* settings panel */
+  .settings-panel{
+    position:absolute; left:16px; top:74px; width:280px; background:var(--panel); border:1px solid var(--border);
+    border-radius:16px; padding:16px; z-index:80; display:none; box-shadow:0 14px 34px rgba(20,50,100,.2);
+  }
+  .settings-panel.show{display:block}
+  .settings-panel h3{margin:0 0 12px; font-size:14px}
+  .settings-row{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
+  .settings-row.inline{flex-direction:row; align-items:center; justify-content:space-between}
+  .settings-row label{font-size:12px; color:var(--muted)}
+  .settings-row input[type=text],.settings-row input[type=password]{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:8px; font-size:13px;
+  }
+  .settings-row button{background:var(--accent); color:#fff; border:none; font-family:'Cairo',sans-serif; font-weight:700;
+    padding:7px 12px; border-radius:8px; font-size:12px; cursor:pointer; margin-top:6px}
+  .settings-row .ghost-btn{background:transparent; border:1px solid var(--border); color:var(--muted)}
+  hr{border:none; border-top:1px solid var(--border); margin:12px 0}
+
+  /* lock overlay */
+  .lock-overlay{position:absolute; inset:0; background:var(--bg); z-index:200; display:flex; align-items:center; justify-content:center}
+  .lock-box{text-align:center; max-width:260px}
+  .lock-icon{font-size:38px; margin-bottom:8px}
+  .lock-box h2{font-size:16px; margin:0 0 4px}
+  .lock-box p{font-size:12px; color:var(--muted); margin:0 0 16px}
+  .lock-box input{width:100%; text-align:center; letter-spacing:6px; font-size:18px; background:var(--panel2);
+    border:1px solid var(--border); color:var(--text); padding:10px; border-radius:10px; margin-bottom:10px}
+  .lock-box button{width:100%; background:var(--header-grad); color:#fff; border:none; font-family:'Cairo',sans-serif;
+    font-weight:800; padding:10px; border-radius:10px; cursor:pointer}
+  .lock-err{color:var(--wanted); font-size:12px; margin-top:8px; min-height:14px}
+
+  /* voice tab */
+  .voice-card{background:var(--panel); border-radius:22px; padding:24px 18px; box-shadow:var(--shadow); max-width:560px; margin:0 auto 18px}
+  .mic-wrap{display:flex; flex-direction:column; align-items:center; gap:14px; padding:6px 0 22px}
+  .mic-btn{
+    width:100px; height:100px; border-radius:50%; border:none; cursor:pointer;
+    background:var(--header-grad); box-shadow:0 10px 26px rgba(30,120,200,.3); font-size:36px; color:#fff;
+    display:flex; align-items:center;justify-content:center; transition:transform .15s;
+  }
+  .mic-btn:active{transform:scale(.95)}
+  .mic-btn.listening{animation:pulse 1.1s infinite; background:linear-gradient(120deg,#F2994A,#F25C4A)}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(242,153,74,.45)}
+    70%{box-shadow:0 0 0 22px rgba(242,153,74,0)}
+    100%{box-shadow:0 0 0 0 rgba(242,153,74,0)}
+  }
+  .mic-status{font-size:13px; color:var(--muted); font-family:'Cairo',sans-serif; font-weight:700; text-align:center}
+  .hint-box{
+    background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:14px 16px;
+    font-size:13px; color:var(--muted); line-height:1.9; margin:0 0 18px;
+  }
+  .hint-box b{color:var(--text)}
+  .search-row{display:flex; gap:8px; margin:0 0 4px}
+  .search-row input{
+    flex:1; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:12px 14px; border-radius:12px; font-family:'Tajawal',sans-serif; font-size:14px;
+  }
+  .search-row input:focus{outline:none; border-color:var(--accent)}
+  .search-row button{
+    background:var(--header-grad); border:none; color:#fff; padding:0 20px;
+    border-radius:12px; font-family:'Cairo',sans-serif; font-weight:700; cursor:pointer;
+  }
+  .session-bar{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px}
+  .session-pill{background:var(--header-grad); color:#fff; font-family:'Cairo',sans-serif; font-weight:800; font-size:12px; padding:8px 16px; border-radius:20px}
+  .session-btn{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-family:'Cairo',sans-serif; font-weight:700; font-size:12px; padding:8px 14px; border-radius:20px; cursor:pointer}
+  .session-btn:hover{border-color:var(--accent)}
+  #pa-result{max-width:560px; margin:16px auto 0}
+
+  .result-card{border-radius:18px; padding:20px; border:1px solid var(--border); background:var(--panel); text-align:center; box-shadow:var(--shadow)}
+  .result-card.danger{background:var(--wanted-bg); border-color:var(--wanted-brd)}
+  .result-card.safe{background:var(--safe-bg); border-color:var(--safe-brd)}
+  .result-msg{font-family:'Cairo',sans-serif; font-weight:800; font-size:16px; margin:12px 0 4px}
+  .result-msg.danger{color:var(--wanted)}
+  .result-msg.safe{color:var(--safe)}
+  .result-sub{font-size:12px; color:var(--muted); margin-bottom:12px}
+  .match-list{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:10px}
+
+  /* plate chip - signature element (Saudi style) */
+  .plate-chip{
+    display:inline-flex; flex-direction:column; align-items:center; gap:3px;
+    background:#f9faf8; border:4px solid var(--plate-border); border-radius:10px;
+    padding:6px 14px 8px; min-width:120px; position:relative; box-shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  .plate-chip .flag{position:absolute; top:-9px; right:8px; background:var(--plate-border); color:#fff;
+    font-size:9px; font-family:'Cairo',sans-serif; padding:1px 6px; border-radius:4px}
+  .plate-chip .p-num{font-family:'Cairo',sans-serif; font-weight:800; font-size:19px; color:#0c1220; direction:ltr; letter-spacing:1px}
+  .plate-chip .p-let{font-family:'Cairo',sans-serif; font-weight:700; font-size:13px; color:#243352; letter-spacing:4px}
+  .plate-chip .p-tag{margin-top:4px; font-size:10px; font-family:'Cairo',sans-serif; font-weight:800; padding:1px 8px; border-radius:20px}
+  .p-tag.danger{background:var(--wanted); color:#3a1f00}
+  .p-tag.safe{background:var(--safe); color:#04270f}
+
+  .mini-pill{display:inline-block; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; margin:2px; font-family:'Cairo',sans-serif; border:1px solid transparent}
+  .mini-pill.danger{background:var(--wanted-bg); color:var(--wanted); border-color:var(--wanted-brd)}
+  .mini-pill.safe{background:var(--safe-bg); color:var(--safe); border-color:var(--safe-brd)}
+
+  /* simple table lists (matches the reference layout) */
+  .list-table{border-radius:16px; overflow:hidden; box-shadow:var(--shadow); background:var(--panel)}
+  .list-table-header{display:grid; grid-template-columns:1fr 1fr 1fr auto; background:var(--header-grad); color:#fff;
+    font-family:'Cairo',sans-serif; font-weight:800; font-size:12px; padding:12px 14px; text-align:center}
+  .car-row{border-bottom:1px solid var(--border)}
+  .car-row:last-child{border-bottom:none}
+  .car-row-main{display:grid; grid-template-columns:1fr 1fr 1fr auto; align-items:center; gap:6px; padding:13px 14px; text-align:center; font-size:13px}
+  .car-row.danger .car-row-main{background:var(--wanted-bg)}
+  .car-row.safe .car-row-main{background:var(--safe-bg)}
+  .car-row-extra{padding:0 14px 12px; font-size:11px; color:var(--muted); text-align:center}
+  .car-row-edit{padding:10px 14px 14px; display:flex; flex-direction:column; gap:6px}
+  .car-row-edit input{background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:7px 9px; border-radius:8px; font-size:12px}
+  .car-row-edit .loc-btn{background:var(--panel2); border:1px dashed var(--border); color:var(--accent); font-size:11px; padding:6px; border-radius:8px; cursor:pointer; font-family:'Cairo',sans-serif; font-weight:700}
+  .car-row-edit .edit-btns{display:flex; gap:6px; justify-content:center}
+  .confirm-inline{font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; justify-content:center}
+  .mini-btn{background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:8px;
+    width:27px; height:27px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0}
+  .mini-btn:hover{border-color:var(--accent)}
+  .status-select{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:11px;
+    border-radius:8px; padding:4px 6px; font-family:'Tajawal',sans-serif}
+  .empty-state{color:var(--muted); font-size:13px; text-align:center; padding:40px 10px; border:1px dashed var(--border); border-radius:16px; width:100%; background:var(--panel)}
+
+  .list-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px}
+  .list-head h2{font-size:15px; margin:0}
+  .dl-btn{background:var(--panel); border:1px solid var(--border); color:var(--text); font-family:'Cairo',sans-serif;
+    font-weight:700; font-size:12px; padding:9px 14px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:var(--shadow)}
+  .dl-btn:hover{border-color:var(--accent); color:var(--accent)}
+  .filter-row{margin-bottom:16px}
+  .filter-row input{width:100%; max-width:320px; background:var(--panel); border:1px solid var(--border); color:var(--text);
+    padding:10px 12px; border-radius:10px; font-size:13px; box-shadow:var(--shadow)}
+  .filter-row input:focus{outline:none; border-color:var(--accent)}
+
+  /* batch (multi-plate) results table */
+  .batch-header{display:grid; grid-template-columns:1fr 2fr; background:var(--header-grad); color:#fff;
+    font-family:'Cairo',sans-serif; font-weight:800; font-size:12px; padding:10px 14px}
+  .batch-row{display:grid; grid-template-columns:1fr 2fr; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border); background:var(--panel); font-size:12px; align-items:center}
+  .batch-row:last-child{border-bottom:none}
+
+  /* log */
+  .log-row{display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center;
+    background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin-bottom:8px; box-shadow:var(--shadow)}
+  .log-time{font-size:11px; color:var(--muted); font-family:'Cairo',sans-serif; white-space:nowrap}
+  .log-mid{font-size:13px}
+  .log-type{font-size:10px; color:var(--accent); font-family:'Cairo',sans-serif; font-weight:700}
+  .log-by{font-size:10px; color:#93a7c6}
+  .log-tag{font-size:10px; font-family:'Cairo',sans-serif; font-weight:800; padding:2px 8px; border-radius:20px; white-space:nowrap}
+  .log-tag.danger{background:var(--wanted); color:#3a1f00}
+  .log-tag.safe{background:var(--safe); color:#04270f}
+
+  /* stats */
+  .stats-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:14px; margin-bottom:22px}
+  .stat-box{background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; text-align:center; box-shadow:var(--shadow)}
+  .stat-box .num{font-family:'Cairo',sans-serif; font-weight:800; font-size:26px; color:var(--accent)}
+  .stat-box .lbl{font-size:12px; color:var(--muted); margin-top:4px}
+  .report-actions{display:flex; gap:10px; flex-wrap:wrap}
+
+  /* bottom quick nav */
+  .bottom-nav{position:absolute; left:0; right:0; bottom:0; background:var(--panel); border-top:1px solid var(--border);
+    display:flex; justify-content:space-around; padding:10px 6px; box-shadow:0 -6px 18px rgba(20,60,120,.08); z-index:60}
+  .bn-btn{background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted);
+    font-family:'Cairo',sans-serif; font-size:10px; font-weight:700; cursor:pointer; padding:2px 6px}
+  .bn-btn .bn-icon{font-size:18px}
+  .bn-btn.active{color:var(--accent)}
+
+  .toast{position:absolute; bottom:76px; left:50%; transform:translateX(-50%); background:var(--panel);
+    border:1px solid var(--border); color:var(--text); font-size:13px; padding:10px 16px; border-radius:12px;
+    box-shadow:0 10px 26px rgba(20,60,120,.25); opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:150}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px)}
+  ::-webkit-scrollbar{height:6px;width:6px} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+
+  /* ---- dashboard (الكل) ---- */
+  .dash-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; flex-wrap:wrap}
+  .dash-head h2{margin:0; font-size:16px}
+  .dash-head p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+  .pdf-btn{background:var(--panel); border:1px solid var(--border); color:var(--text); font-family:'Cairo',sans-serif;
+    font-weight:700; font-size:13px; padding:10px 18px; border-radius:20px; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:var(--shadow)}
+  .pdf-btn:hover{border-color:var(--accent); color:var(--accent)}
+  .stats-4{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px}
+  @media (max-width:520px){.stats-4{grid-template-columns:repeat(2,1fr)}}
+  .stat-box2{background:var(--panel); border-radius:16px; padding:16px 8px; text-align:center; box-shadow:var(--shadow)}
+  .stat-box2 .num{font-family:'Cairo',sans-serif; font-weight:800; font-size:22px}
+  .stat-box2 .num.blue{color:var(--accent)} .stat-box2 .num.green{color:var(--safe)} .stat-box2 .num.orange{color:var(--wanted)}
+  .stat-box2 .lbl{font-size:11px; color:var(--muted); margin-top:4px}
+  .chart-box{background:var(--panel); border-radius:18px; padding:18px 14px 10px; box-shadow:var(--shadow); margin-bottom:16px}
+  .chart-bars{display:flex; align-items:flex-end; gap:14px; height:150px; padding:0 6px}
+  .chart-bar-col{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; flex:1; height:100%}
+  .chart-bar{width:100%; max-width:56px; background:var(--header-grad); border-radius:8px 8px 4px 4px; display:flex; align-items:flex-start; justify-content:center; color:#fff; font-family:'Cairo',sans-serif; font-weight:800; font-size:12px; padding-top:4px; min-height:20px}
+  .chart-bar-lbl{margin-top:6px; font-size:11px; color:var(--muted)}
+  .chart-caption{text-align:center; font-size:12px; color:var(--muted); margin-top:8px}
+  .chart-empty{text-align:center; font-size:12px; color:var(--muted); padding:20px 0}
+  .dl-row-3{display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap}
+  .dl-row-3 .dl-pill{flex:1; min-width:110px; text-align:center; background:var(--panel); border:1.5px solid var(--accent);
+    color:var(--accent); font-family:'Cairo',sans-serif; font-weight:700; font-size:12.5px; padding:11px 8px; border-radius:20px; cursor:pointer; box-shadow:var(--shadow)}
+  .dl-row-3 .dl-pill.orange{border-color:var(--wanted); color:var(--wanted)}
+  .dl-row-3 .dl-pill.green{border-color:var(--safe); color:var(--safe)}
+  .dl-row-3 .dl-pill:hover{filter:brightness(.97)}
+
+  .record-card{background:var(--panel); border-radius:16px; padding:14px 16px; margin-bottom:12px; box-shadow:var(--shadow); border:1px solid var(--border)}
+  .record-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+  .record-badge{font-family:'Cairo',sans-serif; font-weight:800; font-size:12.5px}
+  .record-badge.safe{color:var(--safe)} .record-badge.danger{color:var(--wanted)}
+  .record-plate{font-family:'Cairo',sans-serif; font-weight:800; font-size:19px; display:flex; align-items:center; gap:8px}
+  .record-status-icon{font-size:17px}
+  .record-time{font-size:11px; color:var(--muted); margin:6px 0 10px}
+  .record-actions{display:flex; gap:8px}
+
+  /* ---- wanted cards ---- */
+  .upload-dashed{display:flex; align-items:center; justify-content:center; gap:8px; border:2px dashed var(--accent);
+    border-radius:16px; padding:16px; margin-bottom:18px; color:var(--accent); font-family:'Cairo',sans-serif; font-weight:800;
+    font-size:14.5px; cursor:pointer; background:var(--panel2)}
+  .upload-dashed input{display:none}
+  .wanted-card{background:var(--panel); border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow)}
+  .wanted-tag{color:var(--wanted); font-family:'Cairo',sans-serif; font-weight:800; font-size:13px; display:flex; align-items:center; gap:5px}
+  .wanted-plate{font-family:'Cairo',sans-serif; font-weight:800; font-size:20px}
+  .wanted-sub{font-size:12px; color:var(--muted); margin:8px 0 2px}
+  .wanted-time{font-size:11px; color:var(--muted); margin-bottom:12px}
+  .wanted-btns{display:flex; gap:8px; flex-wrap:wrap}
+  .wa-btn{background:var(--panel2); border:1px solid var(--border); color:var(--text); font-family:'Tajawal',sans-serif;
+    font-weight:700; font-size:12.5px; padding:8px 14px; border-radius:20px; cursor:pointer; display:flex; align-items:center; gap:6px}
+  .wa-btn.share{color:#1DA851; border-color:#bfe8cf}
+  .wa-btn.trash{color:var(--wanted)}
+  .wa-btn.mark-safe{color:var(--safe); border-color:var(--safe-brd)}
+  .wa-btn.edit{color:var(--accent)}
+
+  /* ---- search tab: full reference table ---- */
+  .search-mic-status{display:flex; align-items:center; gap:10px; justify-content:center; margin-top:6px}
+  .float-bar{display:flex; align-items:center; justify-content:center; gap:10px; position:absolute; left:0; right:0; bottom:66px; z-index:55; pointer-events:none}
+  .float-bar > *{pointer-events:auto}
+  .undo-pill{background:var(--panel); border:1px solid var(--border); color:var(--text); font-family:'Cairo',sans-serif;
+    font-weight:700; font-size:12px; padding:9px 16px; border-radius:20px; cursor:pointer; box-shadow:var(--shadow); display:flex; align-items:center; gap:6px}
+  .session-pill2{background:var(--header-grad); color:#fff; font-family:'Cairo',sans-serif; font-weight:800; font-size:12px; padding:9px 18px; border-radius:20px; box-shadow:var(--shadow); display:flex; align-items:center; gap:6px}
+  .ref-table-wrap{margin-top:60px}
+  .ref-row-danger{background:var(--wanted-bg)}
+  .ref-row-safe{background:var(--safe-bg)}
+
+  @media print{
+    body *{visibility:hidden}
+    #panel-all, #panel-all *{visibility:visible}
+    #panel-all{position:absolute; top:0; right:0; left:0}
+  }
+</style>
+
+<div id="plates-app">
+  <div class="pa-header">
+    <button class="icon-btn" id="settings-gear" title="الإعدادات">⚙️</button>
+    <div class="pa-title">
+      <div>
+        <h1>بوابة الفحص الصوتي</h1>
+      </div>
+      <div class="radar">📡</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="theme-toggle" title="الوضع الليلي">🌙</button>
+    </div>
+    <div class="settings-panel" id="settings-panel">
+      <h3>⚙️ الإعدادات</h3>
+      <div class="settings-row">
+        <label>اسمك (يتسجل في السجل)</label>
+        <input type="text" id="set-username" placeholder="مثلاً: أحمد"/>
+      </div>
+      <div class="settings-row inline">
+        <label>نطق النتيجة بالصوت 🔈</label>
+        <input type="checkbox" id="set-tts"/>
+      </div>
+      <hr/>
+      <div class="settings-row">
+        <label>رقم سري لقفل التطبيق (٤ أرقام)</label>
+        <input type="password" id="set-pin" maxlength="6" inputmode="numeric" placeholder="مثلاً 1234"/>
+        <button id="save-pin-btn">حفظ الرقم السري</button>
+        <button class="ghost-btn" id="remove-pin-btn">إلغاء القفل</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pa-body">
+    <!-- search tab -->
+    <div class="pa-panel active" id="panel-search">
+      <div class="voice-card">
+        <div class="hint-box">
+          <b>طريقة الاستخدام:</b> دوس على الميكروفون وقول رقم اللوحة وحروفها، زي
+          <b>"واحد اتنين تلاتة الف ب جيم"</b>. تقدر تقول أكتر من لوحة ورا بعض من غير ما توقف،
+          ولما تسكت أو تدوس تاني على الميكروفون هيبدأ يعالج كل اللي قلته ويطلعلك النتيجة لكل لوحة.
+          لو قلت <b>أرقام بس</b> أو <b>حروف بس</b>، هيطلعلك كل اللوحات اللي فيها نفس الأرقام أو الحروف المشابهة.
+          لو الميكروفون مش شغال في المتصفح، اكتب اللي هتقوله في الخانة تحت (تقدر تفصل بين أكتر من لوحة بفاصلة ،).
+        </div>
+        <div class="mic-wrap">
+          <button class="mic-btn" id="pa-mic-btn">🎙️</button>
+          <div class="mic-status" id="pa-mic-status">دوس عشان تتكلم</div>
+        </div>
+        <div class="search-row">
+          <input type="text" id="pa-text-input" list="pa-recent-list" placeholder="اكتب هنا، وافصل بين كل لوحة والتانية بفاصلة ،"/>
+          <datalist id="pa-recent-list"></datalist>
+          <button id="pa-search-btn">دور 🔍</button>
+        </div>
+      </div>
+      <div id="pa-result"></div>
+      <div class="ref-table-wrap">
+        <div class="list-head"><h2>🚗 كل اللوحات المسجّلة</h2></div>
+        <div class="filter-row"><input type="text" class="filter-input" data-status="all" placeholder="دور برقم أو حرف..."/></div>
+        <div class="list-table">
+          <div class="list-table-header" style="grid-template-columns:1fr 1fr 1fr"><span>الحروف</span><span>الأرقام</span><span>الحالة</span></div>
+          <div id="grid-all"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- wanted tab -->
+    <div class="pa-panel" id="panel-wanted">
+      <label class="upload-dashed">
+        📁 رفع ملف إكسيل باللوحات
+        <input type="file" id="pa-file-input" accept=".xlsx,.xls,.csv"/>
+      </label>
+      <div class="list-head">
+        <h2>🚨 السيارات المطلوبة</h2>
+        <button class="dl-btn" id="dl-wanted">⬇️ تحميل الملف</button>
+      </div>
+      <div class="filter-row"><input type="text" class="filter-input" data-status="مطلوبة" placeholder="دور برقم أو حرف..."/></div>
+      <div id="wanted-cards"></div>
+    </div>
+
+    <!-- dashboard / all tab -->
+    <div class="pa-panel" id="panel-all">
+      <div class="dash-head">
+        <div>
+          <h2>السجل الشامل</h2>
+          <p>كل محاولات الفحص في الجلسة</p>
+        </div>
+        <button class="pdf-btn" id="print-btn">🖨️ PDF / طباعة</button>
+      </div>
+      <div class="stats-4" id="stats-grid"></div>
+      <div class="chart-box">
+        <div class="chart-bars" id="chart-bars"></div>
+        <div class="chart-caption">عدد اللوحات حسب الساعة</div>
+      </div>
+      <div class="dl-row-3">
+        <button class="dl-pill" id="dl-all">تنزيل الكل ⬇️</button>
+        <button class="dl-pill orange" id="dl-wanted2">تنزيل المطلوبة ⬇️</button>
+        <button class="dl-pill green" id="dl-safe2">تنزيل السليمة ⬇️</button>
+      </div>
+      <div id="dashboard-list"></div>
+    </div>
+  </div>
+
+  <div class="float-bar" id="search-float-bar">
+    <button class="undo-pill" id="undo-btn">↩️ تراجع</button>
+    <span class="session-pill2">🚗 لوحات الجلسة <b id="session-count">0</b></span>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="bn-btn" data-tab="all"><span class="bn-icon">📋</span>الكل</button>
+    <button class="bn-btn active" data-tab="search"><span class="bn-icon">📷</span>الفحص</button>
+    <button class="bn-btn" data-tab="wanted"><span class="bn-icon">⚠️</span>مطلوب</button>
+  </div>
+  <div class="toast" id="pa-toast"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+  const NUM_WORDS = {
+    'صفر':'0','زيرو':'0',
+    'واحد':'1','واحده':'1','واحدة':'1',
+    'اتنين':'2','إتنين':'2','اثنين':'2','إثنين':'2',
+    'تلاته':'3','تلاتة':'3','ثلاثة':'3','ثلاثه':'3',
+    'اربعة':'4','اربعه':'4','أربعة':'4','أربعه':'4',
+    'خمسة':'5','خمسه':'5',
+    'ستة':'6','سته':'6',
+    'سبعة':'7','سبعه':'7',
+    'تمانية':'8','تمانيه':'8','ثمانية':'8','ثمانيه':'8',
+    'تسعة':'9','تسعه':'9'
+  };
+  const LET_WORDS = {
+    'الف':'ا','ألف':'ا','أ':'ا','ا':'ا',
+    'باء':'ب','بيه':'ب','ب':'ب',
+    'حاء':'ح','ح':'ح',
+    'دال':'د','د':'د',
+    'راء':'ر','ر':'ر',
+    'سين':'س','س':'س',
+    'صاد':'ص','ص':'ص',
+    'طاء':'ط','ط':'ط',
+    'عين':'ع','ع':'ع',
+    'قاف':'ق','ق':'ق',
+    'كاف':'ك','ك':'ك',
+    'لام':'ل','ل':'ل',
+    'ميم':'م','م':'م',
+    'نون':'ن','ن':'ن',
+    'هاء':'ه','ه':'ه',
+    'واو':'و',
+    'ياء':'ي','ي':'ي'
+  };
+  const ARABIC_DIGITS = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+  const STATUSES = ['مطلوبة','سليمة'];
+  const TYPE_LABELS = {
+    'بحث':'بحث صوتي','تعديل حالة':'تغيير الحالة','تعديل بيانات':'تعديل الملاحظة أو الموقع',
+    'حذف':'حذف سيارة','استيراد ملف':'استيراد ملف إكسيل'
+  };
+
+  let cars = [];
+  let log = [];
+  let settings = {pin:null, ttsEnabled:true, userName:'', theme:'light'};
+  let editingId = null;
+  let confirmDeleteId = null;
+  let sessionCount = 0;
+  let lastBatch = null; // {logTs:[...], prevSessionCount, prevResultHTML}
+
+  const $ = (sel,root)=> (root||document).querySelector(sel);
+  const $$ = (sel,root)=> Array.from((root||document).querySelectorAll(sel));
+  const app = $('#plates-app');
+
+  function toast(msg){
+    const t = $('#pa-toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  function statusTagClass(status){
+    if(!status) return '';
+    if(status.includes('مطلوبة') && !status.includes('مش')) return 'danger';
+    if(status.includes('سليمة')) return 'safe';
+    return '';
+  }
+  function currentUser(){ return settings.userName && settings.userName.trim() ? settings.userName.trim() : 'مستخدم'; }
+  function updateSessionPill(){ $('#session-count').textContent = sessionCount; }
+
+  // ---------- storage ----------
+  async function loadSettings(){
+    try{
+      const r = await window.storage.get('app-settings');
+      if(r) settings = Object.assign(settings, JSON.parse(r.value));
+    }catch(e){}
+  }
+  async function saveSettings(){
+    try{ await window.storage.set('app-settings', JSON.stringify(settings)); }
+    catch(e){ toast('حصلت مشكلة في حفظ الإعدادات'); }
+  }
+  async function loadData(){
+    try{
+      const r = await window.storage.get('plates-db');
+      cars = r ? JSON.parse(r.value) : [];
+    }catch(e){ cars = []; }
+    try{
+      const r2 = await window.storage.get('spoken-log');
+      log = r2 ? JSON.parse(r2.value) : [];
+    }catch(e){ log = []; }
+    let changed=false;
+    cars.forEach(c=>{
+      if(!c.id){ c.id = uid(); changed=true; }
+      if(c.notes===undefined){ c.notes=''; changed=true; }
+      if(c.location===undefined){ c.location=''; changed=true; }
+      if(c.status==='تحت المراقبة'){ c.status='سليمة'; changed=true; }
+      if(!c.ts){ c.ts = Date.now(); changed=true; }
+    });
+    if(changed) await saveCars();
+    renderAll();
+  }
+  async function saveCars(){
+    try{ await window.storage.set('plates-db', JSON.stringify(cars)); }
+    catch(e){ toast('حصلت مشكلة في حفظ القاعدة'); }
+  }
+  async function saveLog(){
+    try{ await window.storage.set('spoken-log', JSON.stringify(log)); }
+    catch(e){ toast('حصلت مشكلة في حفظ السجل'); }
+  }
+  async function addLog(entry){
+    const full = Object.assign({ts:Date.now(), time:new Date().toLocaleString('ar-EG'), by:currentUser()}, entry);
+    log.unshift(full);
+    await saveLog();
+    renderDashboardStats();
+    updateRecentList();
+    return full;
+  }
+
+  // ---------- sound / speech ----------
+  function beep(freq, duration, type){
+    try{
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = type||'sine'; osc.frequency.value = freq;
+      osc.connect(gain); gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+duration);
+      osc.stop(ctx.currentTime+duration);
+    }catch(e){}
+  }
+  function alertBeep(){ beep(880,0.16); setTimeout(()=>beep(880,0.16),200); }
+  function safeChime(){ beep(520,0.15); }
+  function speak(text, opts){
+    opts = opts || {};
+    if(!settings.ttsEnabled) return;
+    try{
+      if(!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ar-SA';
+      if(!opts.queue) speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  // Reads out a list of sentences one after another (used so every plate that was
+  // said gets read back, instead of only a summary of the last one).
+  function speakSequence(texts){
+    if(!settings.ttsEnabled || !texts || !texts.length) return;
+    try{
+      if(!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      texts.forEach(t=>{
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'ar-SA';
+        speechSynthesis.speak(u);
+      });
+    }catch(e){}
+  }
+
+  // ---------- parsing ----------
+  function normLetters(s){ return (s||'').replace(/\s+/g,''); }
+  function parseSpokenText(text){
+    const tokens = (text||'').replace(/[،,]/g,' ').trim().split(/\s+/).filter(Boolean);
+    let numberStr='', lettersStr='';
+    for(let raw of tokens){
+      let t = raw.replace(/[\u064B-\u065F\u0670]/g,'').trim();
+      if(!t) continue;
+      if(/^[0-9]+$/.test(t)){ numberStr += t; continue; }
+      if(/^[٠-٩]+$/.test(t)){ numberStr += t.split('').map(c=>ARABIC_DIGITS[c]||'').join(''); continue; }
+      if(NUM_WORDS[t]!==undefined){ numberStr += NUM_WORDS[t]; continue; }
+      if(LET_WORDS[t]!==undefined){ lettersStr += LET_WORDS[t]; continue; }
+    }
+    return {numberStr, lettersStr};
+  }
+
+  function plateChipHTML(car){
+    const tagClass = statusTagClass(car.status);
+    return `<div class="plate-chip">
+      <span class="flag">السعودية</span>
+      <div class="p-num">${escapeHtml(car.number)}</div>
+      <div class="p-let">${escapeHtml(car.letters.split('').join(' '))}</div>
+      <div class="p-tag ${tagClass}">${car.status}</div>
+    </div>`;
+  }
+  function miniPillHTML(car){
+    const cls = statusTagClass(car.status);
+    return `<span class="mini-pill ${cls}"><span class="ltr">${escapeHtml(car.number)}</span> ${escapeHtml(car.letters.split('').join(' '))} — ${car.status}</span>`;
+  }
+  function mapLink(location){
+    if(!location) return '';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  }
+
+  function upsertCar(number, letters, status, notes, location){
+    letters = normLetters(letters);
+    const existing = cars.find(c=> c.number===number && normLetters(c.letters)===letters);
+    if(existing){
+      existing.status = status;
+      if(notes) existing.notes = notes;
+      if(location) existing.location = location;
+      existing.ts = Date.now();
+      return false;
+    }
+    cars.push({id:uid(), number, letters, status, notes: notes||'', location: location||'', ts: Date.now()});
+    return true;
+  }
+  function detectKey(row, subs){ return Object.keys(row).find(k => subs.some(s => k.includes(s))); }
+
+  async function handleExcelUpload(file){
+    try{
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+      let added=0, updated=0;
+      rows.forEach(row=>{
+        const numKey = detectKey(row, ['رقم']);
+        const letKey = detectKey(row, ['حرف']);
+        const statKey = detectKey(row, ['حال','مطلوب']);
+        const noteKey = detectKey(row, ['ملاحظ']);
+        const locKey = detectKey(row, ['موقع','لوكيشن']);
+        if(!numKey && !letKey) return;
+        const number = String(row[numKey]||'').trim();
+        const letters = String(row[letKey]||'').trim();
+        if(!number && !letters) return;
+        const statusRaw = statKey ? String(row[statKey]||'') : '';
+        const status = statusRaw.includes('مطلوب') ? 'مطلوبة' : 'سليمة';
+        const notes = noteKey ? String(row[noteKey]||'').trim() : '';
+        const location = locKey ? String(row[locKey]||'').trim() : '';
+        const isNew = upsertCar(number, letters, status, notes, location);
+        isNew ? added++ : updated++;
+      });
+      await saveCars();
+      renderAll();
+      await addLog({type:'استيراد ملف', said:`تم استيراد ${added+updated} لوحة، منها ${added} لوحة جديدة و${updated} لوحة اتحدّثت`, number:'', letters:'', status:'استيراد'});
+      toast(`تم استيراد ${added+updated} لوحة (${added} جديدة، ${updated} تحديث)`);
+    }catch(e){
+      toast('مقدرتش أقرا الملف، تأكد إنه إكسيل فيه أعمدة "رقم" و"حروف" و"الحالة"');
+    }
+  }
+
+  function findExact(numberStr, lettersStr){ return cars.find(c=> c.number===numberStr && normLetters(c.letters)===lettersStr); }
+  function findByNumber(numberStr){ return cars.filter(c=> c.number.includes(numberStr) || numberStr.includes(c.number)); }
+  function findByLetters(lettersStr){ return cars.filter(c=> normLetters(c.letters).includes(lettersStr) || lettersStr.includes(normLetters(c.letters))); }
+
+  function evaluateSegment(text){
+    const {numberStr, lettersStr} = parseSpokenText(text);
+    let mode, matches=[];
+    if(!numberStr && !lettersStr){ mode='empty'; }
+    else if(numberStr && lettersStr){ mode='exact'; const m=findExact(numberStr,lettersStr); matches = m?[m]:[]; }
+    else if(numberStr){ mode='number'; matches = findByNumber(numberStr); }
+    else { mode='letters'; matches = findByLetters(lettersStr); }
+    return {text, numberStr, lettersStr, mode, matches};
+  }
+
+  // if a segment matched exactly one known plate, bump its "last seen" timestamp
+  // so it shows up correctly in the dashboard/hourly chart as freshly scanned.
+  function touchMatches(r){
+    if(r.mode==='exact' && r.matches.length){
+      r.matches.forEach(m=>{ m.ts = Date.now(); });
+    }
+  }
+  function spokenLineFor(r){
+    if(r.mode==='empty') return `مقدرش يفهم اللي اتقال`;
+    if(r.mode==='exact'){
+      if(!r.matches.length) return `اللوحة ${r.numberStr} ${r.lettersStr.split('').join(' ')} مش موجودة في القاعدة`;
+      return `لوحة رقم ${r.numberStr}: ${r.matches[0].status}`;
+    }
+    if(!r.matches.length) return `مفيش لوحات فيها ${r.mode==='number'?r.numberStr:r.lettersStr.split('').join(' ')}`;
+    return `لقيت ${r.matches.length} لوحة فيها نفس ${r.mode==='number'?'الأرقام':'الحروف'}`;
+  }
+
+  async function runQuery(text){
+    text = (text||'').trim();
+    if(!text){ toast('قول أو اكتب حاجة الأول'); return; }
+    const prevResultHTML = $('#pa-result').innerHTML, prevSessionCount = sessionCount;
+    const r = evaluateSegment(text);
+    touchMatches(r);
+    if(r.matches.length) await saveCars();
+    renderResult(r.text, r.mode, r.numberStr, r.lettersStr, r.matches);
+    const statusText = r.matches.length ? r.matches.map(m=>m.status).join('، ') : (r.mode==='exact' ? 'مش موجودة في القاعدة' : 'مفيش نتيجة');
+    const entry = await addLog({type:'بحث', said:text, number:r.numberStr, letters:r.lettersStr, status:statusText, parsed: r.mode==='exact'});
+    sessionCount = 1; updateSessionPill();
+    lastBatch = {logTs:[entry.ts], prevSessionCount, prevResultHTML};
+    renderDashboardList(); renderDashboardChart(); renderWantedCards(); renderSearchTable();
+  }
+
+  async function runQueries(texts){
+    texts = (texts||[]).map(t=>t.trim()).filter(Boolean);
+    if(!texts.length){ toast('قول أو اكتب حاجة الأول'); return; }
+    if(texts.length===1){ await runQuery(texts[0]); return; }
+    const prevResultHTML = $('#pa-result').innerHTML, prevSessionCount = sessionCount;
+    const results = texts.map(evaluateSegment);
+    results.forEach(touchMatches);
+    if(results.some(r=>r.matches.length)) await saveCars();
+    renderBatchResults(results);
+    let anyWanted=false;
+    const logTs = [];
+    for(const r of results){
+      const statusText = r.matches.length ? r.matches.map(m=>m.status).join('، ') : (r.mode==='exact' ? 'مش موجودة في القاعدة' : 'مفيش نتيجة');
+      if(r.matches.some(m=>m.status==='مطلوبة')) anyWanted=true;
+      const entry = await addLog({type:'بحث', said:r.text, number:r.numberStr, letters:r.lettersStr, status:statusText, parsed: r.mode==='exact'});
+      logTs.push(entry.ts);
+    }
+    sessionCount = results.length; updateSessionPill();
+    lastBatch = {logTs, prevSessionCount, prevResultHTML};
+    renderDashboardList(); renderDashboardChart(); renderWantedCards(); renderSearchTable();
+    // read every plate that was said, one after another, instead of only a summary
+    const lines = results.map(spokenLineFor);
+    if(anyWanted){ alertBeep(); speakSequence([`تنبيه، في لوحة مطلوبة ضمن ${results.length} لوحة قولتهم`, ...lines]); }
+    else{ safeChime(); speakSequence([`تم فحص ${results.length} لوحة`, ...lines]); }
+  }
+
+  function renderBatchResults(results){
+    const box = $('#pa-result');
+    box.innerHTML = `<div class="list-table">
+      <div class="batch-header"><span>اللي اتقال</span><span>النتيجة</span></div>
+      ${results.map(r=>{
+        let body;
+        if(r.mode==='empty') body = `<span class="muted">مقدرناش نفهم رقم أو حرف</span>`;
+        else if(!r.matches.length) body = r.mode==='exact' ? `<span class="muted">مش موجودة في القاعدة</span>` : `<span class="muted">مفيش لوحات مشابهة</span>`;
+        else body = r.matches.map(miniPillHTML).join(' ');
+        return `<div class="batch-row"><span class="bidi">"${escapeHtml(r.text)}"</span><span>${body}</span></div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function renderResult(text, mode, numberStr, lettersStr, matches){
+    const box = $('#pa-result');
+    if(mode==='empty'){
+      box.innerHTML = `<div class="result-card"><div class="result-msg">مقدرتش أفهم رقم أو حرف من اللي اتقال</div><div class="result-sub bidi">حاول تاني وانطق الأرقام والحروف بوضوح</div></div>`;
+      speak('مقدرتش أفهم اللي اتقال، حاول تاني');
+      return;
+    }
+    if(mode==='exact'){
+      if(matches.length){
+        const car = matches[0];
+        const cls = statusTagClass(car.status);
+        const msg = car.status==='مطلوبة' ? '🚨 السيارة دي مطلوبة!' : '✅ السيارة دي سليمة';
+        box.innerHTML = `<div class="result-card ${cls}">
+          ${plateChipHTML(car)}
+          <div class="result-msg ${cls}">${msg}</div>
+          <div class="result-sub bidi">اللي اتقال: "${escapeHtml(text)}"</div>
+        </div>`;
+        if(car.status==='مطلوبة'){ alertBeep(); speak('تنبيه، السيارة دي مطلوبة'); }
+        else{ safeChime(); speak('السيارة دي سليمة'); }
+      }else{
+        box.innerHTML = `<div class="result-card">
+          <div class="result-msg">اللوحة دي مش موجودة في القاعدة</div>
+          <div class="result-sub bidi">يعني مش مسجلة عندي كسيارة مطلوبة — اللي اتقال: "${escapeHtml(text)}"</div>
+        </div>`;
+        speak('اللوحة دي مش موجودة في القاعدة');
+      }
+      return;
+    }
+    if(!matches.length){
+      const what = mode==='number' ? `الرقم ${numberStr}` : `الحروف ${lettersStr.split('').join(' ')}`;
+      box.innerHTML = `<div class="result-card"><div class="result-msg bidi">مفيش لوحات فيها ${escapeHtml(what)}</div></div>`;
+      speak('مفيش لوحات بالأرقام أو الحروف دي');
+      return;
+    }
+    box.innerHTML = `<div class="result-card">
+      <div class="result-msg">لقيت ${matches.length} لوحة فيها نفس ${mode==='number'?'الأرقام':'الحروف'}</div>
+      <div class="match-list">${matches.map(plateChipHTML).join('')}</div>
+    </div>`;
+    speak(`لقيت ${matches.length} لوحة`);
+  }
+
+  // ---------- rendering ----------
+  function matchesFilter(car, f){
+    if(!f) return true;
+    f = f.trim();
+    if(!f) return true;
+    return car.number.includes(f) || normLetters(car.letters).includes(f);
+  }
+
+  function fmtTime(ts){ return new Date(ts).toLocaleString('ar-EG'); }
+
+  // small editor block (notes/location) reused by both the dashboard and wanted cards
+  function editorBlockHTML(car){
+    return `<div class="car-row-edit">
+      <select class="status-select" data-id="${car.id}">${STATUSES.map(s=>`<option value="${s}" ${car.status===s?'selected':''}>${s}</option>`).join('')}</select>
+      <input type="text" class="notes-input" data-id="${car.id}" value="${escapeHtml(car.notes||'')}" placeholder="ملاحظة..."/>
+      <input type="text" class="location-input" data-id="${car.id}" value="${escapeHtml(car.location||'')}" placeholder="الموقع (عنوان أو إحداثيات)..."/>
+      <button class="loc-btn" data-id="${car.id}">📍 استخدم موقعي الحالي</button>
+      <div class="edit-btns">
+        <button class="mini-btn save-edit-btn" data-id="${car.id}">✔ حفظ</button>
+        <button class="mini-btn cancel-edit-btn" data-id="${car.id}">✕ إلغاء</button>
+      </div>
+    </div>`;
+  }
+
+  // ---- dashboard (الكل) : record card per car ----
+  function recordCardHTML(car){
+    const cls = statusTagClass(car.status);
+    const icon = car.status==='مطلوبة' ? '⚠️' : '✅';
+    if(editingId===car.id){
+      return `<div class="record-card" data-id="${car.id}">${editorBlockHTML(car)}</div>`;
+    }
+    let actions;
+    if(confirmDeleteId===car.id){
+      actions = `<span class="confirm-inline">متأكد؟ <button class="mini-btn confirm-delete-btn" data-id="${car.id}">✅</button><button class="mini-btn cancel-delete-btn" data-id="${car.id}">❌</button></span>`;
+    }else{
+      actions = `<button class="mini-btn delete-btn" data-id="${car.id}" title="حذف">🗑️</button> <button class="mini-btn edit-btn" data-id="${car.id}" title="تعديل">✏️</button>`;
+    }
+    return `<div class="record-card" data-id="${car.id}">
+      <div class="record-top">
+        <div>
+          <div class="record-badge ${cls}">${car.status==='مطلوبة'?'مطلوب':'سليمة'}</div>
+        </div>
+        <div class="record-plate">
+          <span class="ltr">${escapeHtml(car.number)}</span> ${escapeHtml(car.letters.split('').join(' '))}
+          <span class="record-status-icon">${icon}</span>
+        </div>
+      </div>
+      <div class="record-time">${fmtTime(car.ts||Date.now())}</div>
+      <div class="record-actions">${actions}</div>
+    </div>`;
+  }
+
+  function renderDashboardList(){
+    const box = $('#dashboard-list');
+    const items = cars.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+    box.innerHTML = items.length ? items.map(recordCardHTML).join('') : `<div class="empty-state">لسه مفيش لوحات متسجلة</div>`;
+  }
+
+  function renderDashboardStats(){
+    const grid = $('#stats-grid');
+    const wanted = cars.filter(c=>c.status==='مطلوبة').length;
+    const safe = cars.filter(c=>c.status==='سليمة').length;
+    const searchLogs = log.filter(l=>l.type==='بحث');
+    const clarity = searchLogs.length ? Math.round(searchLogs.filter(l=>l.parsed).length / searchLogs.length * 100) : 100;
+    grid.innerHTML = `
+      <div class="stat-box2"><div class="num blue">${clarity}%</div><div class="lbl">نسبة الوضوح</div></div>
+      <div class="stat-box2"><div class="num green">${safe}</div><div class="lbl">سليمة</div></div>
+      <div class="stat-box2"><div class="num orange">${wanted}</div><div class="lbl">مطلوبة</div></div>
+      <div class="stat-box2"><div class="num blue">${cars.length}</div><div class="lbl">الإجمالي</div></div>`;
+  }
+
+  function renderDashboardChart(){
+    const box = $('#chart-bars');
+    if(!cars.length){ box.parentElement.querySelector('.chart-caption').style.display='none'; box.innerHTML = `<div class="chart-empty">لسه مفيش بيانات كفاية عشان نعرض الرسم</div>`; return; }
+    box.parentElement.querySelector('.chart-caption').style.display='';
+    const byHour = {};
+    cars.forEach(c=>{ const h = new Date(c.ts||Date.now()).getHours(); byHour[h] = (byHour[h]||0)+1; });
+    const hours = Object.keys(byHour).map(Number).sort((a,b)=>a-b).slice(-6);
+    const max = Math.max(...hours.map(h=>byHour[h]), 1);
+    box.innerHTML = hours.map(h=>{
+      const count = byHour[h];
+      const pct = Math.max(14, Math.round(count/max*100));
+      return `<div class="chart-bar-col">
+        <div class="chart-bar" style="height:${pct}%">${count}</div>
+        <div class="chart-bar-lbl">${h}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- wanted tab : card per wanted car ----
+  function wantedCardHTML(car){
+    if(editingId===car.id){
+      return `<div class="wanted-card" data-id="${car.id}">${editorBlockHTML(car)}</div>`;
+    }
+    let dangerActions;
+    if(confirmDeleteId===car.id){
+      dangerActions = `<span class="confirm-inline">متأكد؟ <button class="mini-btn confirm-delete-btn" data-id="${car.id}">✅</button><button class="mini-btn cancel-delete-btn" data-id="${car.id}">❌</button></span>`;
+    }else{
+      dangerActions = `
+        <button class="wa-btn trash delete-btn" data-id="${car.id}">🗑️ حذف</button>
+        <button class="wa-btn share whatsapp-btn" data-id="${car.id}">📤 مشاركة واتساب</button>
+        <button class="wa-btn mark-safe status-quick-btn" data-id="${car.id}" data-status="سليمة">✅ سليمة</button>
+        <button class="wa-btn edit edit-btn" data-id="${car.id}">✏️ تعديل</button>`;
+    }
+    const extra=[];
+    if(car.notes) extra.push('📝 '+escapeHtml(car.notes));
+    if(car.location) extra.push(`📍 ${escapeHtml(car.location)} — <a href="${mapLink(car.location)}" target="_blank" rel="noopener">الخريطة</a>`);
+    return `<div class="wanted-card" data-id="${car.id}">
+      <div class="record-top">
+        <div class="wanted-tag">⚠️ مطلوب</div>
+        <div class="wanted-plate"><span class="ltr">${escapeHtml(car.number)}</span> ${escapeHtml(car.letters.split('').join(' '))}</div>
+      </div>
+      <div class="wanted-sub bidi">تم رصدها بالفحص الصوتي</div>
+      <div class="wanted-time">${fmtTime(car.ts||Date.now())}</div>
+      ${extra.length? `<div class="car-row-extra bidi" style="text-align:right;padding:0 0 10px">${extra.join(' • ')}</div>`:''}
+      <div class="wanted-btns">${dangerActions}</div>
+    </div>`;
+  }
+
+  function renderWantedCards(){
+    const filterInput = $('.filter-input[data-status="مطلوبة"]');
+    const filterVal = filterInput ? filterInput.value : '';
+    const items = cars.filter(c=>c.status==='مطلوبة' && matchesFilter(c, filterVal));
+    const box = $('#wanted-cards');
+    box.innerHTML = items.length ? items.map(wantedCardHTML).join('') : `<div class="empty-state">مفيش سيارات مطلوبة${filterVal?' مطابقة للبحث':''}</div>`;
+  }
+
+  // ---- search tab : full reference table ----
+  function refRowHTML(car){
+    const cls = car.status==='مطلوبة' ? 'ref-row-danger' : 'ref-row-safe';
+    return `<div class="car-row-main ${cls}" style="grid-template-columns:1fr 1fr 1fr">
+      <span class="ltr" style="font-weight:800">${escapeHtml(car.letters.split('').join(' '))}</span>
+      <span class="ltr" style="font-weight:800">${escapeHtml(car.number)}</span>
+      <span>${car.status==='مطلوبة'?'⚠️ مطلوبة':'✅ سليمة'}</span>
+    </div>`;
+  }
+  function renderSearchTable(){
+    const filterInput = $('.filter-input[data-status="all"]');
+    const filterVal = filterInput ? filterInput.value : '';
+    const items = cars.filter(c=>matchesFilter(c, filterVal));
+    const box = $('#grid-all');
+    if(!box) return;
+    box.innerHTML = items.length ? items.map(refRowHTML).join('') : `<div class="empty-state">مفيش لوحات متسجلة${filterVal?' مطابقة للبحث':''}</div>`;
+  }
+
+  function renderAll(){
+    renderDashboardStats(); renderDashboardChart(); renderDashboardList();
+    renderWantedCards(); renderSearchTable();
+    updateRecentList(); updateSessionPill();
+  }
+
+  function updateRecentList(){
+    const dl = $('#pa-recent-list');
+    const recents = [];
+    for(const e of log){ if(e.type==='بحث' && e.said && !recents.includes(e.said)){ recents.push(e.said); if(recents.length>=8) break; } }
+    dl.innerHTML = recents.map(r=>`<option value="${escapeHtml(r)}"></option>`).join('');
+  }
+
+  function exportExcel(rows, filename){
+    if(!rows.length){ toast('مفيش بيانات عشان تتحمل'); return; }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'بيانات');
+    XLSX.writeFile(wb, filename);
+  }
+  function carRows(status){
+    return cars.filter(c=>c.status===status).map(c=>({'رقم اللوحة':c.number,'حروف اللوحة':c.letters,'الحالة':c.status,'ملاحظات':c.notes||'','الموقع':c.location||''}));
+  }
+  function exportReport(days, filename){
+    const cutoff = days ? Date.now() - days*24*3600*1000 : 0;
+    const rows = log.filter(l=> l.ts >= cutoff);
+    if(!rows.length){ toast('مفيش نشاط في الفترة دي'); return; }
+    const summary = [
+      {'البند':'إجمالي السيارات','العدد':cars.length},
+      {'البند':'مطلوبة','العدد':cars.filter(c=>c.status==='مطلوبة').length},
+      {'البند':'سليمة','العدد':cars.filter(c=>c.status==='سليمة').length},
+      {'البند':'عمليات في الفترة دي','العدد':rows.length}
+    ];
+    const detail = rows.map(l=>({'الوقت':l.time,'النوع':TYPE_LABELS[l.type]||l.type||'بحث صوتي','اللي اتقال':l.said||'','الرقم':l.number||'','الحروف':l.letters||'','النتيجة':l.status||'','بواسطة':l.by||''}));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'ملخص');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail), 'تفاصيل');
+    XLSX.writeFile(wb, filename);
+  }
+
+  function activateTab(name){
+    $$('.pa-panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+    $$('.bn-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+    $('#search-float-bar').style.display = (name==='search') ? 'flex' : 'none';
+  }
+  $$('.bn-btn').forEach(btn=> btn.addEventListener('click', ()=> activateTab(btn.dataset.tab)));
+
+  // ---------- excel upload ----------
+  $('#pa-file-input').addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(f) handleExcelUpload(f);
+    e.target.value = '';
+  });
+
+  // ---------- search ----------
+  function getSegmentsFromInput(){ return $('#pa-text-input').value.split(/[،,;\n]+/).map(s=>s.trim()).filter(Boolean); }
+  $('#pa-search-btn').addEventListener('click', ()=> runQueries(getSegmentsFromInput()));
+  $('#pa-text-input').addEventListener('keydown', (e)=>{ if(e.key==='Enter') runQueries(getSegmentsFromInput()); });
+
+  $('#undo-btn').addEventListener('click', async ()=>{
+    if(!lastBatch){ toast('مفيش حاجة نتراجع عنها'); return; }
+    const toRemove = new Set(lastBatch.logTs);
+    log = log.filter(l=> !toRemove.has(l.ts));
+    await saveLog();
+    sessionCount = lastBatch.prevSessionCount;
+    $('#pa-result').innerHTML = lastBatch.prevResultHTML || '';
+    updateSessionPill();
+    renderDashboardStats(); updateRecentList();
+    toast('اتراجعت عن آخر عملية');
+    lastBatch = null;
+  });
+
+  // ---------- filters ----------
+  $$('.filter-input').forEach(inp=> inp.addEventListener('input', ()=>{
+    const status = inp.dataset.status;
+    if(status==='all') renderSearchTable();
+    else renderWantedCards();
+  }));
+
+  // ---------- downloads ----------
+  $('#dl-wanted').addEventListener('click', ()=> exportExcel(carRows('مطلوبة'), 'سيارات_مطلوبة.xlsx'));
+  $('#dl-wanted2').addEventListener('click', ()=> exportExcel(carRows('مطلوبة'), 'سيارات_مطلوبة.xlsx'));
+  $('#dl-safe2').addEventListener('click', ()=> exportExcel(carRows('سليمة'), 'سيارات_سليمة.xlsx'));
+  $('#dl-all').addEventListener('click', ()=> exportExcel(cars.map(c=>({'رقم اللوحة':c.number,'حروف اللوحة':c.letters,'الحالة':c.status,'ملاحظات':c.notes||'','الموقع':c.location||''})), 'كل_اللوحات.xlsx'));
+  $('#print-btn').addEventListener('click', ()=>{ activateTab('all'); setTimeout(()=>window.print(), 80); });
+
+  // ---------- car row actions (event delegation) ----------
+  document.addEventListener('click', async (e)=>{
+    if(!app.contains(e.target)) return;
+    const editBtn = e.target.closest('.edit-btn');
+    if(editBtn){ editingId = editBtn.dataset.id; confirmDeleteId=null; renderAll(); return; }
+    const locBtn = e.target.closest('.loc-btn');
+    if(locBtn){
+      const id = locBtn.dataset.id;
+      if(!('geolocation' in navigator)){ toast('تحديد الموقع مش متاح في المتصفح ده'); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos)=>{ const input = $(`.location-input[data-id="${id}"]`); if(input) input.value = pos.coords.latitude.toFixed(6)+', '+pos.coords.longitude.toFixed(6); },
+        ()=>{ toast('مقدرش أوصل لموقعك، اكتب العنوان يدوي'); }
+      );
+      return;
+    }
+    const saveBtn = e.target.closest('.save-edit-btn');
+    if(saveBtn){
+      const id = saveBtn.dataset.id;
+      const notesInput = $(`.notes-input[data-id="${id}"]`);
+      const locInput = $(`.location-input[data-id="${id}"]`);
+      const car = cars.find(c=>c.id===id);
+      if(car){
+        car.notes = notesInput.value.trim();
+        car.location = locInput.value.trim();
+        car.lastEditedBy = currentUser();
+        await saveCars();
+        await addLog({type:'تعديل بيانات', said:`تم تعديل بيانات اللوحة رقم ${car.number} حروف ${car.letters}`, number:car.number, letters:car.letters, status:car.status});
+      }
+      editingId = null; renderAll(); return;
+    }
+    const cancelBtn = e.target.closest('.cancel-edit-btn');
+    if(cancelBtn){ editingId = null; renderAll(); return; }
+    const delBtn = e.target.closest('.delete-btn');
+    if(delBtn){ confirmDeleteId = delBtn.dataset.id; editingId=null; renderAll(); return; }
+    const cancelDel = e.target.closest('.cancel-delete-btn');
+    if(cancelDel){ confirmDeleteId = null; renderAll(); return; }
+    const confirmDel = e.target.closest('.confirm-delete-btn');
+    if(confirmDel){
+      const id = confirmDel.dataset.id;
+      const car = cars.find(c=>c.id===id);
+      cars = cars.filter(c=>c.id!==id);
+      confirmDeleteId = null;
+      await saveCars(); renderAll();
+      if(car) await addLog({type:'حذف', said:`تم حذف اللوحة رقم ${car.number} حروف ${car.letters}`, number:car.number, letters:car.letters, status:'محذوفة'});
+      return;
+    }
+    const waBtn = e.target.closest('.whatsapp-btn');
+    if(waBtn){
+      const car = cars.find(c=>c.id===waBtn.dataset.id);
+      if(car){
+        const msg = `🚨 لوحة مطلوبة\nرقم: ${car.number}\nحروف: ${car.letters}${car.location?`\nالموقع: ${car.location}`:''}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      }
+      return;
+    }
+    const quickBtn = e.target.closest('.status-quick-btn');
+    if(quickBtn){
+      const id = quickBtn.dataset.id, newStatus = quickBtn.dataset.status;
+      const car = cars.find(c=>c.id===id);
+      if(car){
+        const oldStatus = car.status;
+        car.status = newStatus; car.lastEditedBy = currentUser(); car.ts = Date.now();
+        await saveCars(); renderAll();
+        await addLog({type:'تعديل حالة', said:`اتغيّرت حالة اللوحة رقم ${car.number} حروف ${car.letters} من "${oldStatus}" إلى "${car.status}"`, number:car.number, letters:car.letters, status:car.status});
+      }
+      return;
+    }
+  });
+  document.addEventListener('change', async (e)=>{
+    const sel = e.target.closest('.status-select');
+    if(sel && app.contains(sel)){
+      const id = sel.dataset.id;
+      const car = cars.find(c=>c.id===id);
+      if(car){
+        const oldStatus = car.status;
+        car.status = sel.value; car.lastEditedBy = currentUser();
+        await saveCars(); renderAll();
+        await addLog({type:'تعديل حالة', said:`اتغيّرت حالة اللوحة رقم ${car.number} حروف ${car.letters} من "${oldStatus}" إلى "${car.status}"`, number:car.number, letters:car.letters, status:car.status});
+      }
+    }
+  });
+
+  // ---------- theme toggle ----------
+  function applyTheme(){
+    app.classList.toggle('theme-dark', settings.theme==='dark');
+    $('#theme-toggle').textContent = settings.theme==='dark' ? '☀️' : '🌙';
+  }
+  $('#theme-toggle').addEventListener('click', async ()=>{
+    settings.theme = settings.theme==='dark' ? 'light' : 'dark';
+    applyTheme(); await saveSettings();
+  });
+
+  // ---------- settings panel ----------
+  const gear = $('#settings-gear'), panel = $('#settings-panel');
+  gear.addEventListener('click', ()=>{
+    panel.classList.toggle('show');
+    $('#set-username').value = settings.userName||'';
+    $('#set-tts').checked = !!settings.ttsEnabled;
+  });
+  document.addEventListener('click', (e)=>{
+    if(panel.classList.contains('show') && !panel.contains(e.target) && e.target!==gear){ panel.classList.remove('show'); }
+  });
+  $('#set-username').addEventListener('change', async (e)=>{ settings.userName = e.target.value.trim(); await saveSettings(); });
+  $('#set-tts').addEventListener('change', async (e)=>{ settings.ttsEnabled = e.target.checked; await saveSettings(); toast(settings.ttsEnabled?'الصوت شغال':'الصوت متوقف'); });
+  $('#save-pin-btn').addEventListener('click', async ()=>{
+    const val = $('#set-pin').value.trim();
+    if(val.length<4){ toast('الرقم السري لازم يكون ٤ أرقام على الأقل'); return; }
+    settings.pin = val; await saveSettings(); $('#set-pin').value=''; toast('اتحفظ الرقم السري، هيتفعل من أول ما تفتح البرنامج تاني');
+  });
+  $('#remove-pin-btn').addEventListener('click', async ()=>{
+    settings.pin = null; await saveSettings(); toast('اتلغى القفل');
+  });
+
+  // ---------- lock screen ----------
+  function showLock(){
+    const overlay = document.createElement('div');
+    overlay.className='lock-overlay'; overlay.id='lock-overlay';
+    overlay.innerHTML = `<div class="lock-box">
+      <div class="lock-icon">🔒</div>
+      <h2>البرنامج مقفول</h2>
+      <p>اكتب الرقم السري عشان تدخل</p>
+      <input type="password" id="lock-pin-input" maxlength="6" inputmode="numeric" placeholder="••••"/>
+      <button id="lock-submit-btn">دخول</button>
+      <div class="lock-err" id="lock-err"></div>
+    </div>`;
+    app.appendChild(overlay);
+    $('#lock-submit-btn').addEventListener('click', tryUnlock);
+    $('#lock-pin-input').addEventListener('keydown', e=>{ if(e.key==='Enter') tryUnlock(); });
+    $('#lock-pin-input').focus();
+  }
+  function tryUnlock(){
+    const val = $('#lock-pin-input').value;
+    if(val === settings.pin){ $('#lock-overlay').remove(); }
+    else{ $('#lock-err').textContent='الرقم غلط، جرب تاني'; }
+  }
+
+  // ---------- speech recognition (supports several plates in one go) ----------
+  // finalTranscripts is indexed by the recognition engine's own result slot number.
+  // Some browsers (esp. Chrome on Android) re-fire onresult with a resultIndex that
+  // re-covers slots already reported as final, which used to make voiceSegments.push()
+  // add the same plate again and again. Writing into a fixed slot instead of pushing
+  // means re-firing the same slot just overwrites it with the same value, so every
+  // plate the person says only ever ends up in the list once.
+  let recognition=null, listening=false, finalTranscripts=[];
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = $('#pa-mic-btn'), micStatus = $('#pa-mic-status');
+  if(SR){
+    recognition = new SR();
+    recognition.lang = 'ar-SA'; recognition.continuous = true; recognition.interimResults = true; recognition.maxAlternatives = 1;
+    recognition.onresult = (e)=>{
+      let interim = '';
+      for(let i=e.resultIndex; i<e.results.length; i++){
+        const res = e.results[i];
+        if(res.isFinal){ finalTranscripts[i] = res[0].transcript.trim(); }
+        else{ interim += res[0].transcript; }
+      }
+      const finals = finalTranscripts.filter(Boolean);
+      $('#pa-text-input').value = finals.concat(interim?[interim]:[]).join(' ، ');
+    };
+    recognition.onerror = ()=>{
+      listening=false; micBtn.classList.remove('listening'); micStatus.textContent='دوس عشان تتكلم';
+      if(!finalTranscripts.filter(Boolean).length) toast('مقدرش يوصل للميكروفون هنا، اكتب اللي عايز تقوله في الخانة تحت');
+    };
+    recognition.onend = async ()=>{
+      listening=false; micBtn.classList.remove('listening');
+      const toProcess = finalTranscripts.filter(Boolean);
+      finalTranscripts=[];
+      if(toProcess.length){
+        micStatus.textContent='بيتم المعالجة...';
+        await runQueries(toProcess);
+        micStatus.textContent='دوس عشان تتكلم';
+      }else{
+        micStatus.textContent='دوس عشان تتكلم';
+      }
+    };
+  }else{
+    micStatus.textContent = 'الميكروفون مش متاح هنا، اكتب بدل ما تتكلم';
+  }
+  micBtn.addEventListener('click', ()=>{
+    if(!recognition){ toast('الميكروفون مش متاح في المتصفح ده، استخدم خانة الكتابة'); return; }
+    if(listening){ recognition.stop(); return; }
+    finalTranscripts = []; $('#pa-text-input').value = '';
+    try{
+      recognition.start(); listening=true; micBtn.classList.add('listening');
+      micStatus.textContent='بسمعك... قول اللوحات وحدة ورا التانية، ودوس تاني لما تخلص';
+    }catch(err){ toast('مقدرش يشغل الميكروفون، اكتب بدل كده'); }
+  });
+
+  // ---------- init ----------
+  (async function init(){
+    await loadSettings();
+    applyTheme();
+    await loadData();
+    if(settings.pin){ showLock(); }
+  })();
+})();
+</script>
